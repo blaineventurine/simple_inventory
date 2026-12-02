@@ -720,3 +720,65 @@ export:
           options:
             - "json"
             - "csv"
+
+rename_location:
+  fields:
+    inventory_id:
+      example: "01JYFPCDMBRBRK4MB3C26S2FKH"
+      required: false
+      selector:
+        text:
+    inventory_name:
+      example: "Kitchen"
+      required: false
+      selector:
+        text:
+    old_name:
+      example: "Pnatry"
+      required: true
+      selector:
+        text:
+    name:
+      example: "Pantry"
+      required: true
+      selector:
+        text:
+
+delete_location:
+  fields:
+    inventory_id:
+      example: "01JYFPCDMBRBRK4MB3C26S2FKH"
+      required: false
+      selector:
+        text:
+    inventory_name:
+      example: "Kitchen"
+      required: false
+      selector:
+        text:
+    name:
+      example: "Old Freezer"
+      required: true
+      selector:
+        text:
+
+rename_category:
+  fields:
+    old_name:
+      example: "Diary"
+      required: true
+      selector:
+        text:
+    name:
+      example: "Dairy"
+      required: true
+      selector:
+        text:
+
+delete_category:
+  fields:
+    name:
+      example: "Misc"
+      required: true
+      selector:
+        text:

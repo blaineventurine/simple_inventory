@@ -22,6 +22,8 @@ from custom_components.simple_inventory.const import (
     SERVICE_BACKUP_DATABASE,
     SERVICE_CLEAR_ITEM_IMAGE,
     SERVICE_DECREMENT_ITEM,
+    SERVICE_DELETE_CATEGORY,
+    SERVICE_DELETE_LOCATION,
     SERVICE_EXPORT,
     SERVICE_GET_ALL_ITEMS,
     SERVICE_GET_INVENTORY_CONSUMPTION_RATES,
@@ -32,6 +34,8 @@ from custom_components.simple_inventory.const import (
     SERVICE_LOOKUP_BY_BARCODE,
     SERVICE_REMOVE_BATCH,
     SERVICE_REMOVE_ITEM,
+    SERVICE_RENAME_CATEGORY,
+    SERVICE_RENAME_LOCATION,
     SERVICE_RESTORE_DATABASE,
     SERVICE_SCAN_BARCODE,
     SERVICE_SET_ITEM_IMAGE_FROM_BARCODE,
@@ -194,6 +198,10 @@ async def test_async_setup_entry_first_creates_repo_and_registers_services(
             SERVICE_BACKUP_DATABASE,
             SERVICE_RESTORE_DATABASE,
             SERVICE_EXPORT,
+            SERVICE_RENAME_LOCATION,
+            SERVICE_DELETE_LOCATION,
+            SERVICE_RENAME_CATEGORY,
+            SERVICE_DELETE_CATEGORY,
         }
 
         # Intents registered
@@ -340,6 +348,10 @@ async def test_async_unload_entry_last_removes_services_and_closes_repo(
             SERVICE_BACKUP_DATABASE,
             SERVICE_RESTORE_DATABASE,
             SERVICE_EXPORT,
+            SERVICE_RENAME_LOCATION,
+            SERVICE_DELETE_LOCATION,
+            SERVICE_RENAME_CATEGORY,
+            SERVICE_DELETE_CATEGORY,
         }
 
         repo.async_close.assert_awaited_once()

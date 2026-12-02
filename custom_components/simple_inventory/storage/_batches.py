@@ -388,13 +388,13 @@ class _BatchRepositoryMixin(_RepositoryProtocol):
         inventory_id: str,
         batch: dict[str, Any],
         quantity: float,
-        to_location_id: int,
+        to_location_id: int | None,
     ) -> str:
         """Move *quantity* of *batch* to the destination; returns the destination batch id."""
         left = round_quantity(batch["quantity"] - quantity)
         cursor = await conn.execute(
             "SELECT id, quantity FROM item_batches WHERE item_id = ? AND expiry_date = ?"
-            " AND location_id = ? AND unit_price = ? AND id != ? LIMIT 1",
+            " AND location_id IS ? AND unit_price = ? AND id != ? LIMIT 1",
             (
                 batch["item_id"],
                 batch["expiry_date"],
@@ -442,6 +442,27 @@ class _BatchRepositoryMixin(_RepositoryProtocol):
                 (left, batch["id"]),
             )
         return destination_id
+
+    @staticmethod
+    async def _relocate_batches(
+        conn: aiosqlite.Connection, from_location_id: int, to_location_id: int | None
+    ) -> None:
+        """Move every batch at *from_location_id* to *to_location_id* (None: no location).
+
+        Each joins a batch of the same item, expiry and unit price already there (D4,
+        earliest purchase date kept), as a whole-batch transfer does. Item totals are
+        unchanged, so nothing is refreshed or recorded.
+        """
+        cursor = await conn.execute(
+            f"{_BATCH_SELECT} WHERE b.location_id = ? ORDER BY b.created_at, b.id",
+            (from_location_id,),
+        )
+        batches = [_batch_row(row) for row in await cursor.fetchall()]
+        await cursor.close()
+        for batch in batches:
+            await _BatchRepositoryMixin._move_batch_stock(
+                conn, batch["inventory_id"], batch, batch["quantity"], to_location_id
+            )
 
     @staticmethod
     async def _insert_batch(

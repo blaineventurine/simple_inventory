@@ -59,6 +59,9 @@
     "category_assignment_failed": {
       "message": "Kategorij \"{categories}\" ni bilo mogoče dodeliti"
     },
+    "category_not_found": {
+      "message": "Kategorija z imenom \"{category}\" ni bila najdena"
+    },
     "duplicate_item_name": {
       "message": "Artikel z imenom \"{name}\" že obstaja v inventarju \"{inventory}\""
     },
@@ -106,6 +109,9 @@
     },
     "location_assignment_failed": {
       "message": "Lokacij \"{locations}\" v inventarju \"{inventory}\" ni bilo mogoče dodeliti"
+    },
+    "location_not_found": {
+      "message": "Lokacija z imenom \"{location}\" ni bila najdena v inventarju \"{inventory}\""
     },
     "location_required": {
       "message": "Ciljna lokacija je obvezna"
@@ -571,6 +577,34 @@
       },
       "name": "Zmanjšaj količino"
     },
+    "delete_category": {
+      "description": "Odstrani kategorijo z vseh predmetov v vseh zalogah (kategorije so skupne).",
+      "fields": {
+        "name": {
+          "description": "Ime kategorije, ki jo želite izbrisati (neobčutljivo na velike/male črke)",
+          "name": "Kategorija"
+        }
+      },
+      "name": "Izbriši kategorijo"
+    },
+    "delete_location": {
+      "description": "Izbriše lokacijo iz ene zaloge. Predmeti je ne navajajo več; zaloga, shranjena tam, ostane, vendar brez lokacije. Če jo želite ohraniti drugje, lokacijo raje preimenujte v obstoječo.",
+      "fields": {
+        "inventory_id": {
+          "description": "ID zaloge. Navedite to ali inventory_name (ne obojega).",
+          "name": "ID zaloge"
+        },
+        "inventory_name": {
+          "description": "Ime zaloge (neobčutljivo na velike/male črke). Navedite to ali inventory_id (ne obojega).",
+          "name": "Ime zaloge"
+        },
+        "name": {
+          "description": "Ime lokacije, ki jo želite izbrisati (neobčutljivo na velike/male črke)",
+          "name": "Lokacija"
+        }
+      },
+      "name": "Izbriši lokacijo"
+    },
     "export": {
       "description": "Izvozi podatke ene zaloge kot JSON ali CSV.",
       "fields": {
@@ -737,6 +771,42 @@
         }
       },
       "name": "Odstrani predmet"
+    },
+    "rename_category": {
+      "description": "Preimenuje kategorijo v vseh zalogah (kategorije so skupne). Če ima novo ime že druga kategorija, se obe združita.",
+      "fields": {
+        "name": {
+          "description": "Novo ime kategorije. Ne sme vsebovati vejice.",
+          "name": "Novo ime"
+        },
+        "old_name": {
+          "description": "Trenutno ime kategorije (neobčutljivo na velike/male črke)",
+          "name": "Trenutno ime"
+        }
+      },
+      "name": "Preimenuj kategorijo"
+    },
+    "rename_location": {
+      "description": "Preimenuje lokacijo v eni zalogi. Če ima novo ime že druga lokacija, se obe združita: predmeti in njihova zaloga se premaknejo nanjo, zaloga z enakim datumom poteka in ceno na enoto pa se združi.",
+      "fields": {
+        "inventory_id": {
+          "description": "ID zaloge. Navedite to ali inventory_name (ne obojega).",
+          "name": "ID zaloge"
+        },
+        "inventory_name": {
+          "description": "Ime zaloge (neobčutljivo na velike/male črke). Navedite to ali inventory_id (ne obojega).",
+          "name": "Ime zaloge"
+        },
+        "name": {
+          "description": "Novo ime lokacije. Ne sme vsebovati vejice.",
+          "name": "Novo ime"
+        },
+        "old_name": {
+          "description": "Trenutno ime lokacije (neobčutljivo na velike/male črke)",
+          "name": "Trenutno ime"
+        }
+      },
+      "name": "Preimenuj lokacijo"
     },
     "restore_database": {
       "description": "Obnovi bazo podatkov Simple Inventory iz posnetka in zamenja vse trenutne podatke.",

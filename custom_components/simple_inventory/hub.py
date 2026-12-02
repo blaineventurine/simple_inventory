@@ -241,6 +241,10 @@ class InventoryHub:
                     low_stock.append({**item, "inventory_id": inv_id})
         return low_stock
 
+    async def async_list_categories(self) -> list[dict[str, Any]]:
+        """Every category with ``item_count``: items of every inventory listing it."""
+        return await self.repository.list_categories()
+
     async def async_overview(self, inventories: Mapping[str, str]) -> dict[str, Any]:
         """Summaries of *inventories* (id → display name) and what needs attention in them.
 

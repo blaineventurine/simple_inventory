@@ -20,6 +20,14 @@ All services are under the `simple_inventory` domain. You can find your inventor
 | [`remove_batch`](#simple_inventoryremove_batch) | Delete one batch |
 | [`transfer_item`](#simple_inventorytransfer_item) | Move stock between locations of the same inventory |
 
+**Locations & Categories**
+| Service | Purpose |
+|---|---|
+| [`rename_location`](#simple_inventoryrename_location) | Rename a location, or merge it into another |
+| [`delete_location`](#simple_inventorydelete_location) | Delete a location; its stock stays, with no location |
+| [`rename_category`](#simple_inventoryrename_category) | Rename a category in every inventory, or merge it into another |
+| [`delete_category`](#simple_inventorydelete_category) | Delete a category from every inventory |
+
 **Photos**
 | Service | Purpose |
 |---|---|
@@ -226,6 +234,62 @@ Nothing is changed when the move can't be made:
 - `insufficient_stock` — the source holds less than `amount` (or nothing at all)
 - `same_location` — the source is already the destination
 - `batch_not_found`, `no_stock_at_location`, `item_not_found` — as for `decrement_item`
+
+**Locations & Categories**
+
+Locations and categories are created as items name them. These services fix a typo, merge duplicates, or remove one that is no longer used. Names are matched exactly (case-insensitive), never fuzzily, and a new name cannot contain a comma. To see each name with how many items use it, use the WebSocket commands [`list_locations`](websocket-api.md#simple_inventorylist_locations) and [`list_categories`](websocket-api.md#simple_inventorylist_categories).
+
+## `simple_inventory.rename_location`
+
+Rename a location of one inventory, identified by `inventory_id` or `inventory_name`.
+
+| Field | Description |
+|---|---|
+| `old_name` | **Required.** The location's current name |
+| `name` | **Required.** The new name |
+
+```yaml
+service: simple_inventory.rename_location
+data:
+  inventory_name: "Kitchen"
+  old_name: "Pnatry"
+  name: "Pantry"
+```
+
+If no other location has the new name, the location is renamed in place (a change of case only, such as `pantry` → `Pantry`, works too). If another location already has it, the two are **merged** into that location, which keeps its spelling: items that listed the old location list it instead (an item that listed both keeps it once, at the earlier position), and stock stored at the old location moves there, combining with stock of the same expiry date and unit price as a [transfer](#simple_inventorytransfer_item) does. History entries that named the old location are updated to the new name.
+
+Totals don't change, so no history rows are added and no item events fire, only the `simple_inventory_updated` refresh events. `location_not_found` if the inventory has no location named `old_name`.
+
+## `simple_inventory.delete_location`
+
+Delete a location of one inventory, identified by `inventory_id` or `inventory_name`.
+
+| Field | Description |
+|---|---|
+| `name` | **Required.** The location to delete |
+
+Items stop listing it. Stock stored there is kept, without a location, and combines with the item's other unlocated stock of the same expiry date and unit price. To keep the stock somewhere, rename the location to an existing one instead (a merge). History is left as recorded. `location_not_found` if there is no such location.
+
+## `simple_inventory.rename_category`
+
+Rename a category. Categories are shared by every inventory, so there is no inventory field and the change applies everywhere.
+
+| Field | Description |
+|---|---|
+| `old_name` | **Required.** The category's current name |
+| `name` | **Required.** The new name |
+
+As with locations, a new name that another category already has merges the two (that category keeps its spelling; an item that listed both keeps it once, at the earlier position). `category_not_found` if there is no category named `old_name`.
+
+## `simple_inventory.delete_category`
+
+Delete a category from every item of every inventory.
+
+| Field | Description |
+|---|---|
+| `name` | **Required.** The category to delete |
+
+`category_not_found` if there is no such category.
 
 **Photos**
 

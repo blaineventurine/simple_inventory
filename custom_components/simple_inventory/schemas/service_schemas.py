@@ -16,6 +16,8 @@ from ..const import (
     SERVICE_BACKUP_DATABASE,
     SERVICE_CLEAR_ITEM_IMAGE,
     SERVICE_DECREMENT_ITEM,
+    SERVICE_DELETE_CATEGORY,
+    SERVICE_DELETE_LOCATION,
     SERVICE_EXPORT,
     SERVICE_GET_ALL_ITEMS,
     SERVICE_GET_INVENTORY_CONSUMPTION_RATES,
@@ -26,6 +28,8 @@ from ..const import (
     SERVICE_LOOKUP_BY_BARCODE,
     SERVICE_REMOVE_BATCH,
     SERVICE_REMOVE_ITEM,
+    SERVICE_RENAME_CATEGORY,
+    SERVICE_RENAME_LOCATION,
     SERVICE_RESTORE_DATABASE,
     SERVICE_SCAN_BARCODE,
     SERVICE_SET_ITEM_IMAGE_FROM_BARCODE,
@@ -326,6 +330,37 @@ EXPORT_SCHEMA = vol.Schema(
     }
 )
 
+# The existing name of a location or category, matched case-insensitively.
+_EXISTING_NAME = vol.All(cv.string, str.strip)
+# A location or category's new name: stored stripped; a comma would split it into two
+# wherever names are given as a comma-separated list.
+_NEW_NAME = vol.All(
+    cv.string, str.strip, vol.Length(min=1), vol.Match(r"^[^,]*$", msg="must not contain a comma")
+)
+
+RENAME_LOCATION_SCHEMA = vol.Schema(
+    vol.All(
+        {
+            INVENTORY_ID_OPTIONAL: cv.string,
+            INVENTORY_NAME: cv.string,
+            OLD_NAME: _EXISTING_NAME,
+            NAME: _NEW_NAME,
+        },
+        _require_inventory_id_or_name,
+    )
+)
+
+DELETE_LOCATION_SCHEMA = vol.Schema(
+    vol.All(
+        {INVENTORY_ID_OPTIONAL: cv.string, INVENTORY_NAME: cv.string, NAME: _EXISTING_NAME},
+        _require_inventory_id_or_name,
+    )
+)
+
+RENAME_CATEGORY_SCHEMA = vol.Schema({OLD_NAME: _EXISTING_NAME, NAME: _NEW_NAME})
+
+DELETE_CATEGORY_SCHEMA = vol.Schema({NAME: _EXISTING_NAME})
+
 
 @dataclass(frozen=True)
 class ServiceSpec:
@@ -364,6 +399,10 @@ SERVICES: tuple[ServiceSpec, ...] = (
     ServiceSpec(SERVICE_UPDATE_BATCH, UPDATE_BATCH_SCHEMA),
     ServiceSpec(SERVICE_REMOVE_BATCH, REMOVE_BATCH_SCHEMA),
     ServiceSpec(SERVICE_TRANSFER_ITEM, TRANSFER_ITEM_SCHEMA),
+    ServiceSpec(SERVICE_RENAME_LOCATION, RENAME_LOCATION_SCHEMA),
+    ServiceSpec(SERVICE_DELETE_LOCATION, DELETE_LOCATION_SCHEMA),
+    ServiceSpec(SERVICE_RENAME_CATEGORY, RENAME_CATEGORY_SCHEMA),
+    ServiceSpec(SERVICE_DELETE_CATEGORY, DELETE_CATEGORY_SCHEMA),
     ServiceSpec(SERVICE_SET_ITEM_IMAGE_FROM_BARCODE, SET_ITEM_IMAGE_FROM_BARCODE_SCHEMA),
     ServiceSpec(SERVICE_SET_ITEM_IMAGE_FROM_MEDIA, SET_ITEM_IMAGE_FROM_MEDIA_SCHEMA),
     ServiceSpec(SERVICE_CLEAR_ITEM_IMAGE, CLEAR_ITEM_IMAGE_SCHEMA),

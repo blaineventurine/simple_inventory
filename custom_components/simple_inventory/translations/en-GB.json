@@ -59,6 +59,9 @@
     "category_assignment_failed": {
       "message": "Could not assign categories \"{categories}\""
     },
+    "category_not_found": {
+      "message": "No category named \"{category}\" found"
+    },
     "duplicate_item_name": {
       "message": "An item named \"{name}\" already exists in inventory \"{inventory}\""
     },
@@ -106,6 +109,9 @@
     },
     "location_assignment_failed": {
       "message": "Could not assign locations \"{locations}\" in inventory \"{inventory}\""
+    },
+    "location_not_found": {
+      "message": "No location named \"{location}\" found in inventory \"{inventory}\""
     },
     "location_required": {
       "message": "A destination location is required"
@@ -571,6 +577,34 @@
       },
       "name": "Decrement Item"
     },
+    "delete_category": {
+      "description": "Delete a category from every item in every inventory (categories are shared).",
+      "fields": {
+        "name": {
+          "description": "Name of the category to delete (case-insensitive)",
+          "name": "Category"
+        }
+      },
+      "name": "Delete Category"
+    },
+    "delete_location": {
+      "description": "Delete a location from one inventory. Items no longer list it; stock stored there is kept, without a location. To keep the stock somewhere, rename the location to an existing one instead.",
+      "fields": {
+        "inventory_id": {
+          "description": "ID of the inventory. Provide this or inventory_name (not both).",
+          "name": "Inventory ID"
+        },
+        "inventory_name": {
+          "description": "Name of the inventory (case-insensitive). Provide this or inventory_id (not both).",
+          "name": "Inventory Name"
+        },
+        "name": {
+          "description": "Name of the location to delete (case-insensitive)",
+          "name": "Location"
+        }
+      },
+      "name": "Delete Location"
+    },
     "export": {
       "description": "Export one inventory's data as JSON or CSV.",
       "fields": {
@@ -737,6 +771,42 @@
         }
       },
       "name": "Remove Item"
+    },
+    "rename_category": {
+      "description": "Rename a category in every inventory (categories are shared). If another category already has the new name, the two are merged.",
+      "fields": {
+        "name": {
+          "description": "New name of the category. It cannot contain a comma.",
+          "name": "New Name"
+        },
+        "old_name": {
+          "description": "Current name of the category (case-insensitive)",
+          "name": "Current Name"
+        }
+      },
+      "name": "Rename Category"
+    },
+    "rename_location": {
+      "description": "Rename a location in one inventory. If another location already has the new name, the two are merged: items and their stock move to it, and stock with the same expiry date and unit price is combined.",
+      "fields": {
+        "inventory_id": {
+          "description": "ID of the inventory. Provide this or inventory_name (not both).",
+          "name": "Inventory ID"
+        },
+        "inventory_name": {
+          "description": "Name of the inventory (case-insensitive). Provide this or inventory_id (not both).",
+          "name": "Inventory Name"
+        },
+        "name": {
+          "description": "New name of the location. It cannot contain a comma.",
+          "name": "New Name"
+        },
+        "old_name": {
+          "description": "Current name of the location (case-insensitive)",
+          "name": "Current Name"
+        }
+      },
+      "name": "Rename Location"
     },
     "restore_database": {
       "description": "Restore the Simple Inventory database from a snapshot, replacing all current data.",

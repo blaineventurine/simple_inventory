@@ -1299,6 +1299,8 @@ class TestGetInfoCommand:
                 "tile_images",
                 "search",
                 "overview",
+                "manage_locations",
+                "manage_categories",
             ],
         }
 
@@ -1322,6 +1324,8 @@ class TestGetInfoCommand:
             "tile_images",
             "search",
             "overview",
+            "manage_locations",
+            "manage_categories",
         ]
 
     async def test_get_info_reports_feature_list(
@@ -1746,3 +1750,83 @@ async def test_overview_without_loaded_inventories_is_empty(
         "out_of_stock": [],
         "low_stock": [],
     }
+
+
+class TestListLocationsAndCategories:
+    """`simple_inventory/list_locations` and `list_categories` against a real setup."""
+
+    @pytest.fixture
+    async def client(
+        self,
+        hass: HomeAssistant,
+        tmp_path: Path,
+        hass_ws_client: WebSocketGenerator,
+        enable_custom_integrations: None,
+    ) -> Any:
+        async with integration_env(hass, tmp_path) as hass_env:
+            async with open_database(hass_env) as repository:
+                for inventory_id, name in (("kitchen", "Kitchen"), ("attic", "Attic")):
+                    await repository.upsert_inventory(inventory_id, name, entry_type="inventory")
+                milk = await repository.create_item("kitchen", {"name": "Milk"})
+                box = await repository.create_item("attic", {"name": "Box"})
+                fridge = await repository.ensure_location("kitchen", "Fridge")
+                await repository.ensure_location("kitchen", "Cellar")
+                await repository.set_item_locations(milk, [fridge])
+                await repository.set_item_categories(
+                    milk, [await repository.ensure_category("Dairy")]
+                )
+                await repository.set_item_categories(
+                    box, [await repository.ensure_category("Storage")]
+                )
+            kitchen = add_entry(hass_env, "kitchen", "Kitchen")
+            MockConfigEntry(
+                domain=DOMAIN,
+                entry_id="attic",
+                title="Attic",
+                data={"name": "Attic", "entry_type": "inventory"},
+                disabled_by=ConfigEntryDisabler.USER,
+            ).add_to_hass(hass_env)
+            await setup_entry(hass_env, kitchen)
+            yield await hass_ws_client(hass_env)
+
+    @staticmethod
+    async def _call(client: Any, command: str, **data: Any) -> dict[str, Any]:
+        await client.send_json_auto_id({"type": f"{DOMAIN}/{command}", **data})
+        return cast(dict[str, Any], await client.receive_json())
+
+    async def test_list_locations_with_item_counts(self, client: Any) -> None:
+        msg = await self._call(client, "list_locations", inventory_id="kitchen")
+
+        assert msg["result"] == {
+            "locations": [
+                {"name": "Cellar", "item_count": 0},
+                {"name": "Fridge", "item_count": 1},
+            ]
+        }
+
+    async def test_list_locations_of_an_unknown_inventory(self, client: Any) -> None:
+        msg = await self._call(client, "list_locations", inventory_id="nope")
+
+        assert msg["error"]["code"] == "inventory_not_found"
+
+    async def test_list_categories_counts_disabled_inventories_items(self, client: Any) -> None:
+        msg = await self._call(client, "list_categories")
+
+        assert msg["result"] == {
+            "categories": [
+                {"name": "Dairy", "item_count": 1},
+                {"name": "Storage", "item_count": 1},
+            ]
+        }
+
+
+async def test_list_categories_without_loaded_inventories_is_empty(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    async_register_websocket_commands(hass)
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id({"type": f"{DOMAIN}/list_categories"})
+    msg = await client.receive_json()
+
+    assert msg["result"] == {"categories": []}

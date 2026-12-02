@@ -1335,6 +1335,113 @@ class InventoryRepository(_BatchRepositoryMixin):
                 [(item_id, loc_id) for loc_id in location_ids],
             )
 
+    async def rename_location(self, inventory_id: str, old_name: str, new_name: str) -> bool:
+        """Rename a location; onto another location's name, merge into it. False if unknown.
+
+        A merge moves the item links (see ``_merge_links``) and the batches (D4-combined)
+        to the existing location, which keeps its casing, then deletes the old one. The
+        inventory's history naming the old location is rewritten to the final name.
+        """
+        async with self._transaction() as conn:
+            source = await self._location_row(conn, inventory_id, old_name)
+            if source is None:
+                return False
+            source_id, source_name = source
+            target = await self._location_row(conn, inventory_id, new_name)
+            if target is None or target[0] == source_id:
+                await conn.execute(
+                    "UPDATE locations SET name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    (new_name, source_id),
+                )
+                final_name = new_name
+            else:
+                target_id, final_name = target
+                await self._merge_links(conn, "item_locations", "location_id", source_id, target_id)
+                await self._relocate_batches(conn, source_id, target_id)
+                await conn.execute("DELETE FROM locations WHERE id = ?", (source_id,))
+            for column in ("location_from", "location_to"):
+                await conn.execute(
+                    f"UPDATE consumption_history SET {column} = ?"
+                    f" WHERE inventory_id = ? AND {column} = ? COLLATE NOCASE",
+                    (final_name, inventory_id, source_name),
+                )
+        return True
+
+    async def delete_location(self, inventory_id: str, name: str) -> bool:
+        """Delete a location. False if unknown.
+
+        Items stop listing it; its batches keep their stock with no location, combined
+        with matching unlocated batches (D4). History is left as recorded.
+        """
+        async with self._transaction() as conn:
+            row = await self._location_row(conn, inventory_id, name)
+            if row is None:
+                return False
+            await self._relocate_batches(conn, row[0], None)
+            # Cascades to item_locations.
+            await conn.execute("DELETE FROM locations WHERE id = ?", (row[0],))
+        return True
+
+    async def list_locations(self, inventory_id: str) -> list[dict[str, Any]]:
+        """Every location of an inventory with ``item_count``: items listing it or stocked there."""
+        cursor = await self._connection().execute(
+            """
+            SELECT l.name, COUNT(DISTINCT used.item_id) AS item_count
+            FROM locations l
+            LEFT JOIN (
+                SELECT item_id, location_id FROM item_locations
+                UNION
+                SELECT item_id, location_id FROM item_batches WHERE inventory_id = :inv
+            ) used ON used.location_id = l.id
+            WHERE l.inventory_id = :inv
+            GROUP BY l.id
+            ORDER BY l.name
+            """,
+            {"inv": inventory_id},
+        )
+        rows = await cursor.fetchall()
+        await cursor.close()
+        return [{FIELD_NAME: row["name"], "item_count": row["item_count"]} for row in rows]
+
+    @staticmethod
+    async def _location_row(
+        conn: aiosqlite.Connection, inventory_id: str, name: str
+    ) -> tuple[int, str] | None:
+        """``(id, stored name)`` of the inventory's location named *name* (case-insensitive).
+
+        Stored names are compared trimmed (legacy imports kept surrounding whitespace),
+        preferring an exact match.
+        """
+        cursor = await conn.execute(
+            "SELECT id, name FROM locations WHERE inventory_id = ?"
+            " AND TRIM(name) = ? COLLATE NOCASE ORDER BY name = ? DESC LIMIT 1",
+            (inventory_id, name, name),
+        )
+        row = await cursor.fetchone()
+        await cursor.close()
+        return None if row is None else (int(row["id"]), str(row["name"]))
+
+    @staticmethod
+    async def _merge_links(
+        conn: aiosqlite.Connection, table: str, column: str, source_id: int, target_id: int
+    ) -> None:
+        """Point *table*'s item links from *source_id* to *target_id*.
+
+        An item linked to both keeps one link, at the earlier of the two positions (rowid),
+        so an item's first location or category stays first. Links still on *source_id*
+        are left for the caller's delete of the source row to cascade away.
+        """
+        ids = {"source": source_id, "target": target_id}
+        await conn.execute(
+            f"DELETE FROM {table} WHERE {column} = :target AND EXISTS ("
+            f"SELECT 1 FROM {table} s WHERE s.item_id = {table}.item_id"
+            f" AND s.{column} = :source AND s.rowid < {table}.rowid)",
+            ids,
+        )
+        await conn.execute(
+            f"UPDATE OR IGNORE {table} SET {column} = :target WHERE {column} = :source", ids
+        )
+
     async def ensure_category(self, name: str) -> int:
         """Fetch or create a category (existing casing is kept)."""
         async with self._transaction() as conn:
@@ -1373,6 +1480,79 @@ class InventoryRepository(_BatchRepositoryMixin):
                 "INSERT INTO item_categories (item_id, category_id) VALUES (?, ?)",
                 [(item_id, category_id) for category_id in category_ids],
             )
+
+    async def rename_category(self, old_name: str, new_name: str) -> tuple[str, ...] | None:
+        """Rename a category; onto another category's name, merge into it (see ``_merge_links``).
+
+        Categories are global. Returns the ids of the inventories whose items listed the
+        renamed category (sorted), or None if there is no such category.
+        """
+        async with self._transaction() as conn:
+            source_id = await self._category_id(conn, old_name)
+            if source_id is None:
+                return None
+            inventory_ids = await self._category_inventory_ids(conn, source_id)
+            target_id = await self._category_id(conn, new_name)
+            if target_id is None or target_id == source_id:
+                await conn.execute(
+                    "UPDATE categories SET name = ? WHERE id = ?", (new_name, source_id)
+                )
+            else:
+                await self._merge_links(
+                    conn, "item_categories", "category_id", source_id, target_id
+                )
+                await conn.execute("DELETE FROM categories WHERE id = ?", (source_id,))
+        return inventory_ids
+
+    async def delete_category(self, name: str) -> tuple[str, ...] | None:
+        """Delete a category from every item. Returns the inventories whose items listed
+        it (sorted), or None if there is no such category."""
+        async with self._transaction() as conn:
+            category_id = await self._category_id(conn, name)
+            if category_id is None:
+                return None
+            inventory_ids = await self._category_inventory_ids(conn, category_id)
+            # Cascades to item_categories.
+            await conn.execute("DELETE FROM categories WHERE id = ?", (category_id,))
+        return inventory_ids
+
+    async def list_categories(self) -> list[dict[str, Any]]:
+        """Every category with ``item_count``: how many items of any inventory list it."""
+        cursor = await self._connection().execute("""
+            SELECT c.name, COUNT(ic.item_id) AS item_count
+            FROM categories c
+            LEFT JOIN item_categories ic ON ic.category_id = c.id
+            GROUP BY c.id
+            ORDER BY c.name
+            """)
+        rows = await cursor.fetchall()
+        await cursor.close()
+        return [{FIELD_NAME: row["name"], "item_count": row["item_count"]} for row in rows]
+
+    @staticmethod
+    async def _category_id(conn: aiosqlite.Connection, name: str) -> int | None:
+        # Trimmed, preferring an exact match: see ``_location_row``.
+        cursor = await conn.execute(
+            "SELECT id FROM categories WHERE TRIM(name) = ? COLLATE NOCASE"
+            " ORDER BY name = ? DESC LIMIT 1",
+            (name, name),
+        )
+        row = await cursor.fetchone()
+        await cursor.close()
+        return None if row is None else int(row["id"])
+
+    @staticmethod
+    async def _category_inventory_ids(
+        conn: aiosqlite.Connection, category_id: int
+    ) -> tuple[str, ...]:
+        cursor = await conn.execute(
+            "SELECT DISTINCT i.inventory_id FROM item_categories ic"
+            " JOIN items i ON i.id = ic.item_id WHERE ic.category_id = ? ORDER BY i.inventory_id",
+            (category_id,),
+        )
+        rows = await cursor.fetchall()
+        await cursor.close()
+        return tuple(str(row["inventory_id"]) for row in rows)
 
     async def find_relation_conflicts(
         self, inventory_id: str, item_id: str, barcodes: list[str], aliases: list[str]

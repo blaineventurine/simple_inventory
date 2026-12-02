@@ -71,6 +71,8 @@ category: "Snacks, Bulk Items"
 
 The API returns both scalar fields (`location`, `category` with the first value) and array fields (`locations`, `categories` with all values) for backward compatibility.
 
+A location or category is created the first time an item names it. To fix a typo, merge duplicates or remove one, use the [location and category services](services.md#simple_inventoryrename_location).
+
 ## Expiration Tracking
 
 Set an `expiry_date` and `expiry_alert_days` on any item. Expiry dates belong to [batches](#batches): each batch is checked against the item's `expiry_alert_days`, and when its remaining days are at or below that threshold the batch appears on the expiry sensors (one entry per batch). Empty batches don't exist, so out-of-stock items never alert. Days until expiry are counted from today's date in Home Assistant's configured time zone, and the expiry sensors recompute at local midnight, so batches move to "expiring" or "expired" on date rollover without any other inventory change.

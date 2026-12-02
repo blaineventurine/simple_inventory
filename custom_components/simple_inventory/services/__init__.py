@@ -24,6 +24,7 @@ from ..providers.base import ProductInfo, ProviderResult
 from ..providers.lookup import async_lookup_barcode_all_providers
 from ..todo_manager import TodoManager
 from .backup_service import BackupService
+from .category_service import CategoryService
 from .image_service import ImageService
 from .inventory_service import InventoryService
 from .quantity_service import SCAN_BATCH_KEYS, QuantityService
@@ -47,6 +48,7 @@ class ServiceHandler:
         self.quantity_service = QuantityService(hass, todo_manager)
         self.image_service = ImageService(hass)
         self.backup_service = BackupService(hass)
+        self.category_service = CategoryService(hass)
 
     async def async_add_item(self, call: ServiceCall) -> None:
         """Add an item to the inventory."""
@@ -79,6 +81,22 @@ class ServiceHandler:
     async def async_transfer_item(self, call: ServiceCall) -> None:
         """Move stock between locations of one inventory."""
         await self.inventory_service.async_transfer_item(call)
+
+    async def async_rename_location(self, call: ServiceCall) -> None:
+        """Rename a location, merging into an existing one of the new name."""
+        await self.inventory_service.async_rename_location(call)
+
+    async def async_delete_location(self, call: ServiceCall) -> None:
+        """Delete a location; its stock stays, with no location."""
+        await self.inventory_service.async_delete_location(call)
+
+    async def async_rename_category(self, call: ServiceCall) -> None:
+        """Rename a category in every inventory, merging into an existing one."""
+        await self.category_service.async_rename_category(call)
+
+    async def async_delete_category(self, call: ServiceCall) -> None:
+        """Delete a category from every inventory."""
+        await self.category_service.async_delete_category(call)
 
     async def async_set_item_image_from_barcode(self, call: ServiceCall) -> None:
         """Use the barcode lookup's product photo as the item's photo."""

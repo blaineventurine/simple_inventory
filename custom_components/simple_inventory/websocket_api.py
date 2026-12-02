@@ -161,6 +161,8 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_item_consumption_rates)
     websocket_api.async_register_command(hass, ws_get_inventory_consumption_rates)
     websocket_api.async_register_command(hass, ws_get_inventory_statistics)
+    websocket_api.async_register_command(hass, ws_list_locations)
+    websocket_api.async_register_command(hass, ws_list_categories)
     websocket_api.async_register_command(hass, ws_lookup_by_barcode)
     websocket_api.async_register_command(hass, ws_lookup_barcode_product)
     websocket_api.async_register_command(hass, ws_get_barcode_provider_config)
@@ -444,6 +446,30 @@ async def ws_get_inventory_statistics(
 ) -> Any:
     """Return aggregate statistics for an inventory."""
     return await coordinator.async_get_inventory_statistics(msg["inventory_id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/list_locations",
+        vol.Required("inventory_id"): str,
+    }
+)
+@websocket_api.async_response
+@_with_coordinator("list_locations_failed")
+async def ws_list_locations(
+    msg: dict[str, Any], coordinator: SimpleInventoryCoordinator
+) -> dict[str, Any]:
+    """Every location of an inventory with its item count."""
+    return {"locations": await coordinator.async_list_locations(msg["inventory_id"])}
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/list_categories"})
+@websocket_api.async_response
+@_responds("list_categories_failed")
+async def ws_list_categories(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, Any]:
+    """Every category (they are shared by all inventories) with its item count."""
+    hub = get_hub(hass)
+    return {"categories": [] if hub is None else await hub.async_list_categories()}
 
 
 @websocket_api.websocket_command(
