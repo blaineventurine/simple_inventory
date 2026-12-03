@@ -252,6 +252,18 @@ class InventoryService(BaseServiceHandler):
             **extras,
         )
 
+    async def async_rename_location(self, call: ServiceCall) -> None:
+        """Rename a location, merging into an existing one of the new name."""
+        coordinator, inventory_id = await self._coordinator_for_call(call)
+        await coordinator.async_rename_location(
+            inventory_id, call.data["old_name"], call.data[FIELD_NAME]
+        )
+
+    async def async_delete_location(self, call: ServiceCall) -> None:
+        """Delete a location; its stock stays, with no location."""
+        coordinator, inventory_id = await self._coordinator_for_call(call)
+        await coordinator.async_delete_location(inventory_id, call.data[FIELD_NAME])
+
     async def _sync_after_batch_change(
         self, coordinator: SimpleInventoryCoordinator, inventory_id: str, name: str
     ) -> None:

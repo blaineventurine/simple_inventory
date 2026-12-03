@@ -809,6 +809,39 @@ class SimpleInventoryCoordinator(
         await self.async_initialize()
         return await self.repository.list_location_names(inventory_id)
 
+    async def async_list_locations(self, inventory_id: str) -> list[dict[str, Any]]:
+        """Every location of the inventory with its ``item_count``, sorted by name."""
+        await self.async_initialize()
+        return await self.repository.list_locations(inventory_id)
+
+    async def async_rename_location(self, inventory_id: str, old_name: str, new_name: str) -> None:
+        """Rename a location; onto another location's name, merge into it.
+
+        A merge moves item links and stock to the existing location (batches combine by
+        expiry and unit price). Totals are unchanged: no history rows or item events.
+        """
+        await self.async_initialize()
+        if not await self.repository.rename_location(inventory_id, old_name, new_name):
+            raise self._location_not_found(inventory_id, old_name)
+        await self._after_change(inventory_id)
+
+    async def async_delete_location(self, inventory_id: str, name: str) -> None:
+        """Delete a location; items stop listing it and its stock keeps no location."""
+        await self.async_initialize()
+        if not await self.repository.delete_location(inventory_id, name):
+            raise self._location_not_found(inventory_id, name)
+        await self._after_change(inventory_id)
+
+    def _location_not_found(self, inventory_id: str, name: str) -> ServiceValidationError:
+        return ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="location_not_found",
+            translation_placeholders={
+                "location": name,
+                "inventory": inventory_display_name(self.hass, inventory_id),
+            },
+        )
+
     async def async_get_item_history(
         self,
         inventory_id: str,

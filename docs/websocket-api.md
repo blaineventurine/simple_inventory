@@ -25,6 +25,12 @@ The integration provides WebSocket commands for real-time communication. These a
 | [`get_inventory_consumption_rates`](#simple_inventoryget_inventory_consumption_rates) | Consumption rates for every item in an inventory |
 | [`get_inventory_statistics`](#simple_inventoryget_inventory_statistics) | The stats the inventory sensor reads |
 
+**Locations & Categories**
+| Command | Purpose |
+|---|---|
+| [`list_locations`](#simple_inventorylist_locations) | Every location of one inventory, with how many items use it |
+| [`list_categories`](#simple_inventorylist_categories) | Every category, with how many items use it |
+
 **Barcode**
 | Command | Purpose |
 |---|---|
@@ -50,11 +56,11 @@ Version handshake. No arguments, available to every authenticated user.
 }
 ```
 
-Returns: `{ "version": "0.7.0", "api_version": 4, "features": ["batches", "transfers", "item_icons", "item_images", "panel", "tile_images", "search", "overview"] }`
+Returns: `{ "version": "0.7.0", "api_version": 4, "features": ["batches", "transfers", "item_icons", "item_images", "panel", "tile_images", "search", "overview", "manage_locations", "manage_categories"] }`
 
 - `version` — the installed integration version (from `manifest.json`).
 - `api_version` — the frontend contract version, bumped **only** for breaking changes (`3`: batches; `4`: inventory sensor state changed from a quantity sum to an item count). Compare against the minimum version you support; additive changes never bump it.
-- `features` — optional capability strings; gate UI on these, not on `version`. `batches`: batch fields/services. `transfers`: [`transfer_item`](services.md#simple_inventorytransfer_item). `item_icons`: items carry `icon`. `item_images`: items carry `image`; [image endpoints](features.md#item-images) and the image services exist. `panel`: [`list_inventories`](#simple_inventorylist_inventories) and the [sidebar panel](../README.md#sidebar-panel). `tile_images`: the image endpoint accepts `?tile=1`. `search`/`overview`: those commands exist.
+- `features` — optional capability strings; gate UI on these, not on `version`. `batches`: batch fields/services. `transfers`: [`transfer_item`](services.md#simple_inventorytransfer_item). `item_icons`: items carry `icon`. `item_images`: items carry `image`; [image endpoints](features.md#item-images) and the image services exist. `panel`: [`list_inventories`](#simple_inventorylist_inventories) and the [sidebar panel](../README.md#sidebar-panel). `tile_images`: the image endpoint accepts `?tile=1`. `search`/`overview`: those commands exist. `manage_locations`: [`list_locations`](#simple_inventorylist_locations) and the [`rename_location`](services.md#simple_inventoryrename_location)/[`delete_location`](services.md#simple_inventorydelete_location) services. `manage_categories`: [`list_categories`](#simple_inventorylist_categories) and the [`rename_category`](services.md#simple_inventoryrename_category)/[`delete_category`](services.md#simple_inventorydelete_category) services.
 
 A backend without this command answers `get_info` with an `unknown_command` error.
 
@@ -108,7 +114,7 @@ User-facing errors raised by services (and forwarded by `simple_inventory/scan_b
 Service calls report `code: "service_validation_error"`; the `scan_barcode` WebSocket command reports `code: "scan_failed"` with the same translation fields.
 
 <details>
-<summary><strong>Full error code reference</strong> (37 keys)</summary>
+<summary><strong>Full error code reference</strong> (39 keys)</summary>
 
 | `translation_key` | Placeholders | Raised when |
 |---|---|---|
@@ -123,6 +129,7 @@ Service calls report `code: "service_validation_error"`; the `scan_barcode` WebS
 | `batch_not_found` | `batch_id` | `batch_id` does not name a batch of the item / inventory (`decrement_item`, `scan_barcode`, `update_batch`, `remove_batch`, `transfer_item`) |
 | `batch_required` | `name`, `count`, `field` | `update_item` (or an `overwrite` import) changes `expiry_date` or `price` on an item with more than one batch, so the target batch is ambiguous; edit the batch instead |
 | `category_assignment_failed` | `categories` | Categories could not be linked to the item |
+| `category_not_found` | `category` | The category given to `rename_category` or `delete_category` does not exist |
 | `duplicate_item_name` | `name`, `inventory` | Adding, or renaming onto, a name already used in the inventory (case-insensitive) |
 | `empty_item_name` | `inventory` | The item name is empty or whitespace |
 | `image_download_failed` | `name` | The product photo could not be downloaded (HTTP error, timeout, or not an `http`/`https` URL) |
@@ -139,6 +146,7 @@ Service calls report `code: "service_validation_error"`; the `scan_barcode` WebS
 | `item_identifier_required` | `inventory` | Neither `name` nor `barcode` identifies the item |
 | `item_not_found` | `name`, `inventory` | No item with that name or alias exists in the inventory |
 | `location_assignment_failed` | `locations`, `inventory` | Locations could not be linked to the item |
+| `location_not_found` | `location`, `inventory` | The location given to `rename_location` or `delete_location` does not exist in the inventory |
 | `location_required` | — | A transfer's destination is blank; nothing is moved |
 | `name_is_alias` | `name`, `item`, `inventory` | Adding, renaming or importing an item with a name that is already an alias of `item` (case-insensitive) |
 | `no_inventories_configured` | — | No inventory is set up |
@@ -417,6 +425,44 @@ Returns:
 - `categories`, `locations` — Number of items per category / location (an item with several counts once under each)
 - `below_threshold` — Same entries as the inventory sensor's [`below_threshold`](sensors.md#per-inventory-sensors) attribute
 - `expiring_items` — One entry per batch within its item's alert threshold, expired batches included, soonest first (same fields as the [expiry sensors'](sensors.md#per-inventory-sensors) entries)
+
+**Locations & Categories**
+
+## `simple_inventory/list_locations`
+
+Every location of one inventory, sorted by name (case-insensitive).
+
+```json
+{
+  "type": "simple_inventory/list_locations",
+  "inventory_id": "01JYFPCDMBRBRK4MB3C26S2FKH"
+}
+```
+
+Returns:
+
+```json
+{
+  "locations": [
+    { "name": "Cellar", "item_count": 0 },
+    { "name": "Pantry", "item_count": 7 }
+  ]
+}
+```
+
+`item_count` is the number of items that list the location or have stock stored there; `0` means nothing uses it. Rename, merge or delete locations with the [`rename_location`](services.md#simple_inventoryrename_location) and [`delete_location`](services.md#simple_inventorydelete_location) services.
+
+## `simple_inventory/list_categories`
+
+Every category, sorted by name (case-insensitive). No arguments: categories are shared by every inventory.
+
+```json
+{
+  "type": "simple_inventory/list_categories"
+}
+```
+
+Returns: `{ "categories": [{ "name": "Dairy", "item_count": 3 }, ...] }`. `item_count` counts the items of every inventory that list the category, disabled inventories included (renaming or deleting a category changes them too). Until a Simple Inventory entry (the global entry included) has loaded, `categories` is empty. Rename, merge or delete categories with the [`rename_category`](services.md#simple_inventoryrename_category) and [`delete_category`](services.md#simple_inventorydelete_category) services.
 
 **Barcode**
 

@@ -59,6 +59,9 @@
     "category_assignment_failed": {
       "message": "Impossible d'attribuer les catégories \"{categories}\""
     },
+    "category_not_found": {
+      "message": "Aucune catégorie nommée \"{category}\" trouvée"
+    },
     "duplicate_item_name": {
       "message": "Un article nommé \"{name}\" existe déjà dans l'inventaire \"{inventory}\""
     },
@@ -106,6 +109,9 @@
     },
     "location_assignment_failed": {
       "message": "Impossible d'attribuer les emplacements \"{locations}\" dans l'inventaire \"{inventory}\""
+    },
+    "location_not_found": {
+      "message": "Aucun emplacement nommé \"{location}\" trouvé dans l'inventaire \"{inventory}\""
     },
     "location_required": {
       "message": "Un emplacement de destination est requis"
@@ -571,6 +577,34 @@
       },
       "name": "Décrémenter un article"
     },
+    "delete_category": {
+      "description": "Retire une catégorie de tous les articles de tous les inventaires (les catégories sont partagées).",
+      "fields": {
+        "name": {
+          "description": "Nom de la catégorie à supprimer (insensible à la casse)",
+          "name": "Catégorie"
+        }
+      },
+      "name": "Supprimer une catégorie"
+    },
+    "delete_location": {
+      "description": "Supprime un emplacement d'un inventaire. Les articles ne le mentionnent plus ; le stock qui s'y trouvait est conservé, sans emplacement. Pour garder ce stock ailleurs, renommez plutôt l'emplacement vers un emplacement existant.",
+      "fields": {
+        "inventory_id": {
+          "description": "ID de l'inventaire. Indiquez ceci ou inventory_name (pas les deux).",
+          "name": "ID de l'inventaire"
+        },
+        "inventory_name": {
+          "description": "Nom de l'inventaire (insensible à la casse). Indiquez ceci ou inventory_id (pas les deux).",
+          "name": "Nom de l'inventaire"
+        },
+        "name": {
+          "description": "Nom de l'emplacement à supprimer (insensible à la casse)",
+          "name": "Emplacement"
+        }
+      },
+      "name": "Supprimer un emplacement"
+    },
     "export": {
       "description": "Exporte les données d'un inventaire au format JSON ou CSV.",
       "fields": {
@@ -737,6 +771,42 @@
         }
       },
       "name": "Supprimer un article"
+    },
+    "rename_category": {
+      "description": "Renomme une catégorie dans tous les inventaires (les catégories sont partagées). Si une autre catégorie porte déjà le nouveau nom, les deux sont fusionnées.",
+      "fields": {
+        "name": {
+          "description": "Nouveau nom de la catégorie. Il ne peut pas contenir de virgule.",
+          "name": "Nouveau nom"
+        },
+        "old_name": {
+          "description": "Nom actuel de la catégorie (insensible à la casse)",
+          "name": "Nom actuel"
+        }
+      },
+      "name": "Renommer une catégorie"
+    },
+    "rename_location": {
+      "description": "Renomme un emplacement d'un inventaire. Si un autre emplacement porte déjà le nouveau nom, les deux sont fusionnés : les articles et leur stock y sont déplacés, et le stock ayant la même date d'expiration et le même prix unitaire est regroupé.",
+      "fields": {
+        "inventory_id": {
+          "description": "ID de l'inventaire. Indiquez ceci ou inventory_name (pas les deux).",
+          "name": "ID de l'inventaire"
+        },
+        "inventory_name": {
+          "description": "Nom de l'inventaire (insensible à la casse). Indiquez ceci ou inventory_id (pas les deux).",
+          "name": "Nom de l'inventaire"
+        },
+        "name": {
+          "description": "Nouveau nom de l'emplacement. Il ne peut pas contenir de virgule.",
+          "name": "Nouveau nom"
+        },
+        "old_name": {
+          "description": "Nom actuel de l'emplacement (insensible à la casse)",
+          "name": "Nom actuel"
+        }
+      },
+      "name": "Renommer un emplacement"
     },
     "restore_database": {
       "description": "Restaure la base de données Simple Inventory à partir d'un instantané, en remplaçant toutes les données actuelles.",

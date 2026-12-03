@@ -59,6 +59,9 @@
     "category_assignment_failed": {
       "message": "No se pudieron asignar las categorías \"{categories}\""
     },
+    "category_not_found": {
+      "message": "No se encontró ninguna categoría llamada \"{category}\""
+    },
     "duplicate_item_name": {
       "message": "Ya existe un artículo llamado \"{name}\" en el inventario \"{inventory}\""
     },
@@ -106,6 +109,9 @@
     },
     "location_assignment_failed": {
       "message": "No se pudieron asignar las ubicaciones \"{locations}\" en el inventario \"{inventory}\""
+    },
+    "location_not_found": {
+      "message": "No se encontró ninguna ubicación llamada \"{location}\" en el inventario \"{inventory}\""
     },
     "location_required": {
       "message": "Se requiere una ubicación de destino"
@@ -571,6 +577,34 @@
       },
       "name": "Decrementar Artículo"
     },
+    "delete_category": {
+      "description": "Quita una categoría de todos los artículos de todos los inventarios (las categorías son compartidas).",
+      "fields": {
+        "name": {
+          "description": "Nombre de la categoría que se eliminará (insensible a mayúsculas)",
+          "name": "Categoría"
+        }
+      },
+      "name": "Eliminar Categoría"
+    },
+    "delete_location": {
+      "description": "Elimina una ubicación de un inventario. Los artículos dejan de incluirla; las existencias guardadas allí se conservan, sin ubicación. Para conservarlas en otro sitio, renombre la ubicación a una existente.",
+      "fields": {
+        "inventory_id": {
+          "description": "ID del inventario. Indique este o inventory_name (no ambos).",
+          "name": "ID del Inventario"
+        },
+        "inventory_name": {
+          "description": "Nombre del inventario (insensible a mayúsculas). Indique este o inventory_id (no ambos).",
+          "name": "Nombre del Inventario"
+        },
+        "name": {
+          "description": "Nombre de la ubicación que se eliminará (insensible a mayúsculas)",
+          "name": "Ubicación"
+        }
+      },
+      "name": "Eliminar Ubicación"
+    },
     "export": {
       "description": "Exporta los datos de un inventario como JSON o CSV.",
       "fields": {
@@ -737,6 +771,42 @@
         }
       },
       "name": "Quitar Artículo"
+    },
+    "rename_category": {
+      "description": "Cambia el nombre de una categoría en todos los inventarios (las categorías son compartidas). Si otra categoría ya tiene el nuevo nombre, ambas se fusionan.",
+      "fields": {
+        "name": {
+          "description": "Nuevo nombre de la categoría. No puede contener comas.",
+          "name": "Nuevo Nombre"
+        },
+        "old_name": {
+          "description": "Nombre actual de la categoría (insensible a mayúsculas)",
+          "name": "Nombre Actual"
+        }
+      },
+      "name": "Renombrar Categoría"
+    },
+    "rename_location": {
+      "description": "Cambia el nombre de una ubicación de un inventario. Si otra ubicación ya tiene el nuevo nombre, ambas se fusionan: los artículos y sus existencias pasan a ella, y las existencias con la misma fecha de caducidad y precio unitario se combinan.",
+      "fields": {
+        "inventory_id": {
+          "description": "ID del inventario. Indique este o inventory_name (no ambos).",
+          "name": "ID del Inventario"
+        },
+        "inventory_name": {
+          "description": "Nombre del inventario (insensible a mayúsculas). Indique este o inventory_id (no ambos).",
+          "name": "Nombre del Inventario"
+        },
+        "name": {
+          "description": "Nuevo nombre de la ubicación. No puede contener comas.",
+          "name": "Nuevo Nombre"
+        },
+        "old_name": {
+          "description": "Nombre actual de la ubicación (insensible a mayúsculas)",
+          "name": "Nombre Actual"
+        }
+      },
+      "name": "Renombrar Ubicación"
     },
     "restore_database": {
       "description": "Restaura la base de datos de Simple Inventory desde una instantánea, reemplazando todos los datos actuales.",

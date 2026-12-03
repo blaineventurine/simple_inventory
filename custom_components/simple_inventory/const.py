@@ -18,6 +18,8 @@ FEATURES: Final[tuple[str, ...]] = (
     "tile_images",
     "search",
     "overview",
+    "manage_locations",
+    "manage_categories",
 )
 
 # Config entry data keys and values (see entries.py for the helpers that read them)
@@ -58,6 +60,10 @@ SERVICE_CLEAR_ITEM_IMAGE: Final = "clear_item_image"
 SERVICE_BACKUP_DATABASE: Final = "backup_database"
 SERVICE_RESTORE_DATABASE: Final = "restore_database"
 SERVICE_EXPORT: Final = "export"
+SERVICE_RENAME_LOCATION: Final = "rename_location"
+SERVICE_DELETE_LOCATION: Final = "delete_location"
+SERVICE_RENAME_CATEGORY: Final = "rename_category"
+SERVICE_DELETE_CATEGORY: Final = "delete_category"
 
 # Item Fields (for data structure), needs to match params constants in frontend
 FIELD_AUTO_ADD_ENABLED: Final = "auto_add_enabled"
