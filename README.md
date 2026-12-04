@@ -4,8 +4,6 @@
 
 A Home Assistant custom integration for managing household inventories. Track items across multiple inventories with per-batch stock (expiry, location, purchase date, price), photos, barcode scanning, item aliases, locations and categories, automatic todo-list integration, consumption and spend analytics, voice and LLM control, and automatic backup/restore safety around every database upgrade.
 
-> 🖼️ *Screenshot: the main inventory card view, showing a few items with photos, quantities, and low-stock highlighting* — replace this line with `![Simple Inventory card](images/card-overview.png)` once you have one.
-
 ## Documentation
 
 - [Features](docs/features.md) — items, photos, batches, barcodes, aliases, locations & categories, auto-add, expiration, consumption analytics, pricing, events, import/export
